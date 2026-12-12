@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The TV page address and pairing key come from the GitHub Actions workflow
+// (repo secret TV_KEY). Nothing secret lives in this file.
+def tvUrl = System.getenv('TV_URL') ?: 'https://example.github.io/couchnotes/tv/'
+def tvKey = System.getenv('TV_KEY') ?: ''
+
+android {
+    namespace 'com.fromzach.tv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.fromzach.tv'
+        minSdk 22
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'TV_URL', "\"${tvUrl}\""
+        buildConfigField 'String', 'TV_KEY', "\"${tvKey}\""
+    }
+
+    buildFeatures { buildConfig true }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Sideloaded app: signed with the build machine's debug key.
+            signingConfig signingConfigs.debug
+        }
+    }
+}
