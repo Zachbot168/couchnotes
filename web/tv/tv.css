@@ -53,6 +53,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chips { display: flex; gap: 8px; font-size: 14px; font-weight: 600; flex-wrap: wrap; }
 .chip { padding: 5px 12px; border-radius: 999px; background: var(--white); }
 .chip.provider { background: var(--lilac); }
+.chip.stars { background: var(--butter); letter-spacing: 1px; }
 .actions { display: flex; gap: 12px; margin-top: 14px; align-items: center; flex-wrap: wrap; }
 .btn {
   display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 22px;

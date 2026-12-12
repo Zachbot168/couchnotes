@@ -47,6 +47,13 @@
   fit();
 
   // ---------- data ----------
+  const stars = (n) => {
+    if (n == null) return '';
+    const f = Math.floor(n);
+    return '\u2605'.repeat(f) + (n - f >= 0.5 ? '\u00BD' : '');
+  };
+  const isLb = (r) => r.origin === 'letterboxd';
+  const noteOrStars = (r) => r.note || (r.rating != null ? `${stars(r.rating)} from Zach` : '');
   const isNew = (r) => !r.verdict && Date.now() - new Date(r.created_at).getTime() < WEEK;
   const isSeen = (r) => r.verdict === 'watched' || r.verdict === 'obsessed';
   const byId = (id) => state.recs.find((r) => r.id === id);
@@ -104,6 +111,7 @@
     if (r.kind === 'book') out.push('<span class="chip provider">Book</span>');
     if (r.subtitle) out.push(`<span class="chip">${esc(r.subtitle)}</span>`);
     if (r.genre) out.push(`<span class="chip">${esc(r.genre)}</span>`);
+    if (r.rating != null) out.push(`<span class="chip stars">Zach ${stars(r.rating)}</span>`);
     return `<div class="chips">${out.join('')}</div>`;
   }
 
@@ -131,14 +139,14 @@
   function renderHome() {
     const recs = state.recs;
     const newCount = recs.filter(isNew).length;
-    const hero = recs.find((r) => !r.verdict) || recs[0];
+    const hero = recs.find((r) => !r.verdict && !isLb(r)) || recs.find((r) => !r.verdict) || recs[0];
     const tabs = tabsFor();
     const list = recs.filter((r) => (state.tab === 'watched' ? isSeen(r) : r.kind === state.tab));
 
     const heroHtml = hero ? `
       <section class="hero">
         <div class="hero-text">
-          <div class="hero-meta">${hero.verdict ? 'From Zach' : 'New from Zach'}, ${esc(timeAgo(hero.created_at))}</div>
+          <div class="hero-meta">${isLb(hero) ? 'From Zach\'s Letterboxd' : hero.verdict ? 'From Zach' : 'New from Zach'}, ${esc(timeAgo(hero.created_at))}</div>
           <h1 class="${hero.title.length > 22 ? 'long' : ''}">${esc(hero.title)}</h1>
           ${chips(hero)}
           <div class="actions">
@@ -149,7 +157,7 @@
         </div>
         <div class="hero-art">
           ${art(hero, 'art')}
-          ${hero.note ? `<div class="sticky"><p class="${hero.note.length > 70 ? 'long' : ''}">${esc(clip(hero.note, 110))}</p><div class="sig">- Z</div></div>` : ''}
+          ${noteOrStars(hero) ? `<div class="sticky"><p class="${noteOrStars(hero).length > 70 ? 'long' : ''}">${esc(clip(hero.note || `gave it ${stars(hero.rating)}`, 110))}</p><div class="sig">- Z</div></div>` : ''}
         </div>
       </section>` : `
       <section class="hero">
@@ -163,7 +171,7 @@
       <button class="card focusable" data-fid="card-${r.id}" data-act="open" data-id="${r.id}">
         ${art(r, 'card-art')}
         <div class="card-title">${esc(r.title)}</div>
-        <div class="card-note">${esc(r.note || '')}</div>
+        <div class="card-note">${esc(noteOrStars(r))}</div>
       </button>`).join('');
 
     const emptyRow = state.tab === 'watched'
@@ -199,10 +207,10 @@
       <div class="detail">
         <div class="detail-art">
           ${art(r, 'poster')}
-          <div class="sticky"><p>${esc(sentPhrase(r.created_at))}</p><div class="sig">- Z</div></div>
+          <div class="sticky"><p>${esc(isLb(r) ? sentPhrase(r.created_at).replace('sent you this', 'watched it') : sentPhrase(r.created_at))}</p><div class="sig">- Z</div></div>
         </div>
         <div class="detail-text">
-          <div class="hero-meta">Zach's pick${r.year ? `, ${esc(r.year)}` : ''}</div>
+          <div class="hero-meta">${isLb(r) ? 'From Zach\'s Letterboxd' : 'Zach\'s pick'}${r.year ? `, ${esc(r.year)}` : ''}</div>
           <h1 class="${r.title.length > 18 ? 'long' : ''}">${esc(r.title)}</h1>
           ${chips(r)}
           ${r.note || r.voice_url ? `
@@ -448,6 +456,8 @@
       { id: 'd5', created_at: ago(12), kind: 'show', title: 'Slow Horses', subtitle: '5 seasons', genre: 'Thriller', provider: 'Apple TV+', note: 'if you liked Severance', verdict: null },
       { id: 'd6', created_at: ago(15), kind: 'show', title: 'Only Murders in the Building', subtitle: '5 seasons', genre: 'Mystery', provider: 'Hulu', note: 'cozy mystery night', verdict: 'watched' },
       { id: 'd7', created_at: ago(5), kind: 'movie', title: 'Paddington 2', subtitle: '1h 44m', genre: 'Family', provider: null, note: 'perfect movie. no notes', verdict: null },
+      { id: 'd9', created_at: ago(20), kind: 'movie', title: 'Godzilla Minus One', subtitle: '2h 5m', genre: 'Action', provider: 'Netflix', note: 'Period piece in disguise of a monster movie.', origin: 'letterboxd', rating: 4, verdict: null },
+      { id: 'd10', created_at: ago(25), kind: 'movie', title: 'Spider-Man: Across the Spider-Verse', subtitle: '2h 20m', genre: 'Animation', provider: null, note: null, origin: 'letterboxd', rating: 4.5, verdict: null },
       { id: 'd8', created_at: ago(6), kind: 'book', title: 'Tomorrow, and Tomorrow, and Tomorrow', subtitle: 'Gabrielle Zevin', genre: 'Fiction', provider: null, note: 'two friends making video games. made me think of us as kids', verdict: null },
     ];
   }

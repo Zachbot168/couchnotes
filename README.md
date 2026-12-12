@@ -65,6 +65,16 @@ Her Insignia TV runs Fire TV, which allows installing apps from outside the app 
 
 To keep it a surprise, send a few picks before you install it.
 
+## Letterboxd auto-picks (optional)
+
+Anything you rate 3.5 stars or higher on Letterboxd can land on her TV automatically, using your public Letterboxd RSS feed.
+
+1. Open `supabase/letterboxd.sql`, replace `YOUR_LETTERBOXD_USERNAME` near the bottom with your username, paste it into Supabase > SQL Editor, and click **Run**. It does a first sync right away and then checks every hour.
+2. The send page gets a **Letterboxd** section with a **Sync now** button. Removing a Letterboxd pick there hides it for good.
+3. To change the cutoff or stop your reviews from showing as notes, edit and re-run the settings lines at the bottom of that file (`lb_min_rating`, `lb_include_reviews`).
+
+The feed only includes your most recent logs, so older films won't come in, but everything from here on will. Reviews flagged as spoilers and "Watched on..." entries come through without a note.
+
 ## Day to day
 
 - Open the send page, pick Show, Movie or Book, search, add a note, optionally record a voice note (up to a minute), and tap **Send to her TV**. The TV checks for new picks every few minutes and whenever she opens the app.

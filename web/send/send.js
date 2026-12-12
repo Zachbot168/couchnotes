@@ -24,6 +24,8 @@ const S = {
   sending: false,
   sent: [],
   reactions: [],
+  lb: null,
+  syncing: false,
 };
 
 // ---------- helpers ----------
@@ -62,6 +64,7 @@ async function tmdb(path, params = {}) {
   return res.json();
 }
 
+const STARS = (n) => (n == null ? '' : '\u2605'.repeat(Math.floor(n)) + (n % 1 >= 0.5 ? '\u00BD' : ''));
 const IMG = (p, size) => (p ? `https://image.tmdb.org/t/p/${size}${p}` : null);
 
 function cleanProvider(name) {
@@ -167,6 +170,7 @@ function viewCompose() {
     <div class="row2">
       <button class="btn primary grow" id="send" type="button">Send to her TV</button>
     </div>
+    <section><h2>Letterboxd</h2><div id="lb"></div></section>
     <section><h2>Her reactions</h2><div class="list" id="reactions"></div></section>
     <section><h2>You've sent</h2><div class="list" id="sent"></div></section>`;
 
@@ -182,7 +186,7 @@ function viewCompose() {
   $('#send').addEventListener('click', send);
   const so = $('#signout');
   if (so) so.addEventListener('click', () => sb.auth.signOut());
-  renderResults(); renderVoice(); renderLists(); updateSend();
+  renderResults(); renderVoice(); renderLists(); renderLb(); updateSend();
 }
 
 function renderResults() {
@@ -354,6 +358,7 @@ function renderLists() {
   if (s) {
     s.innerHTML = S.sent.length ? S.sent.map((x) => `
       <div class="item"><div class="t">${esc(x.title)}</div>
+        ${x.origin === 'letterboxd' ? `<span class="tag" style="background:var(--butter)">${esc(STARS(x.rating))}</span>` : ''}
         <span class="ago">${esc(shortAgo(x.created_at))}</span>
         <button class="icon-btn" type="button" data-del="${esc(x.id)}" aria-label="Remove ${esc(x.title)} from her TV">${ICON.trash}</button></div>`).join('')
       : `<div class="empty">Nothing sent yet.</div>`;
@@ -365,6 +370,13 @@ async function removeRec(id) {
   const rec = S.sent.find((x) => x.id === id);
   if (!rec || !confirm(`Remove "${rec.title}" from her TV?`)) return;
   if (DEMO) { S.sent = S.sent.filter((x) => x.id !== id); renderLists(); return; }
+  if (rec.origin === 'letterboxd') {
+    const { error } = await sb.from('recs').update({ hidden: true }).eq('id', id);
+    if (error) { toast(`Couldn't remove it: ${error.message}`); return; }
+    toast('Removed from her TV. Letterboxd won\'t add it back');
+    loadLists();
+    return;
+  }
   const { error } = await sb.from('recs').delete().eq('id', id);
   if (error) { toast(`Couldn't remove it: ${error.message}`); return; }
   if (rec.voice_url) {
@@ -378,12 +390,61 @@ async function removeRec(id) {
 async function loadLists() {
   if (DEMO || !sb) return;
   const [sent, reacts] = await Promise.all([
-    sb.from('recs').select('id,title,kind,created_at,voice_url').order('created_at', { ascending: false }).limit(25),
+    sb.from('recs').select('id,title,kind,created_at,voice_url,origin,rating,tmdb_id,subtitle,provider').eq('hidden', false).order('created_at', { ascending: false }).limit(40),
     sb.from('reactions').select('id,verdict,created_at,recs(title,kind)').order('created_at', { ascending: false }).limit(15),
   ]);
   if (!sent.error) S.sent = sent.data;
   if (!reacts.error) S.reactions = reacts.data;
   renderLists();
+  const st = await sb.rpc('lb_status');
+  if (!st.error && st.data && st.data.length) { S.lb = st.data[0]; renderLb(); }
+  enrichLetterboxd();
+}
+
+// ---------- Letterboxd ----------
+function renderLb() {
+  const el = $('#lb');
+  if (!el) return;
+  const lb = S.lb;
+  if (!lb || !lb.username) {
+    el.innerHTML = '<div class="empty">Not connected. Run supabase/letterboxd.sql to turn it on.</div>';
+    return;
+  }
+  const when = lb.last_sync ? `Last checked ${shortAgo(lb.last_sync)} ago` : 'Not checked yet';
+  el.innerHTML = `
+    <div class="item"><div class="t" style="white-space:normal">
+      <div>@${esc(lb.username)}, films and shows you rate ${esc(STARS(Number(lb.min_rating)))}+ go to her TV</div>
+      <div class="sub">${esc(when)}${lb.last_result ? `: ${esc(lb.last_result)}` : ''}</div></div>
+      <button class="btn" id="lbsync" type="button" ${S.syncing ? 'disabled' : ''}>${S.syncing ? 'Checking...' : 'Sync now'}</button>
+    </div>`;
+  $('#lbsync').addEventListener('click', syncLb);
+}
+
+async function syncLb() {
+  if (DEMO || !sb) return;
+  S.syncing = true; renderLb();
+  const { data, error } = await sb.rpc('sync_letterboxd');
+  S.syncing = false;
+  toast(error ? `Sync failed: ${error.message}` : String(data));
+  loadLists();
+}
+
+// Fill in seasons/runtime, genre and where-to-stream for Letterboxd picks, a few at a time.
+let enriching = false;
+async function enrichLetterboxd() {
+  if (enriching || !isSet(cfg.TMDB_API_KEY)) return;
+  enriching = true;
+  const todo = S.sent.filter((x) => x.origin === 'letterboxd' && x.tmdb_id && x.subtitle == null).slice(0, 6);
+  for (const x of todo) {
+    try {
+      const full = await addDetails({ kind: x.kind, source_id: x.tmdb_id, backdrop_url: null });
+      await sb.from('recs').update({
+        subtitle: full.subtitle || '', genre: full.genre, provider: full.provider, backdrop_url: full.backdrop_url,
+      }).eq('id', x.id);
+      x.subtitle = full.subtitle || '';
+    } catch (e) { /* try again next time */ }
+  }
+  enriching = false;
 }
 
 // ---------- demo ----------
@@ -413,6 +474,8 @@ async function boot() {
       { id: 'a', title: 'Severance', created_at: ago(48) },
       { id: 'b', title: 'Shrinking', created_at: ago(96) },
     ];
+    S.lb = { username: 'megadong420', min_rating: 3.5, last_sync: ago(1), last_result: '2 new, 31 rated 3.5+ in feed' };
+    S.sent.unshift({ id: 'c', title: 'Godzilla Minus One', created_at: ago(30), origin: 'letterboxd', rating: 4 });
     viewCompose();
     return;
   }
