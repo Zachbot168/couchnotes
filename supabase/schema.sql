@@ -1,7 +1,7 @@
 -- From Zach: database setup
 -- Paste this whole file into Supabase > SQL Editor > New query, then click Run.
--- Before running, replace CHANGE-ME-TV-KEY at the bottom with a long random string
--- (the setup guide shows how to make one). The TV app uses it to read your picks.
+-- It makes a random TV key for you and shows it at the end. Copy that key into
+-- your GitHub repo secret TV_KEY. The TV app uses it to read your picks.
 
 create extension if not exists pgcrypto;
 
@@ -133,7 +133,9 @@ drop policy if exists "owner deletes voice" on storage.objects;
 create policy "owner deletes voice" on storage.objects
   for delete to authenticated using (bucket_id = 'voice');
 
--- Set the TV key (replace the placeholder first!)
+-- Make the TV key (kept if it already exists) and show it
 insert into public.app_settings (id, tv_key)
-values (1, 'CHANGE-ME-TV-KEY-make-this-long-and-random')
-on conflict (id) do update set tv_key = excluded.tv_key;
+values (1, encode(gen_random_bytes(18), 'hex'))
+on conflict (id) do nothing;
+
+select tv_key as "your_tv_key_copy_into_github_secret_TV_KEY" from public.app_settings;

@@ -19,32 +19,22 @@ Try them before setting anything up: open `web/tv/index.html?demo=1` and `web/se
 
 You need three free accounts: GitHub, Supabase and TMDB.
 
-### 1. Make your TV key
-
-This is a password the TV uses to read your picks. Make a random one with letters and numbers only, at least 24 characters:
-
-```
-openssl rand -hex 24
-```
-
-Keep it handy. It goes in two places below.
-
-### 2. Supabase (database)
+### 1. Supabase (database)
 
 1. Sign up at supabase.com and create a new project (any name, free plan, region close to her).
-2. Open **SQL Editor**, click **New query**, paste all of `supabase/schema.sql`, replace `CHANGE-ME-TV-KEY-make-this-long-and-random` at the bottom with your TV key, and click **Run**.
+2. Open **SQL Editor**, click **New query**, paste all of `supabase/schema.sql`, and click **Run**. The result shows your **TV key**, a password the TV uses to read your picks. Copy it for step 3.
 3. Go to **Authentication > Users > Add user > Create new user**. Use your email and a password, and tick **Auto confirm**. This is your login for the send page.
 4. Go to **Authentication > Sign In / Providers** and turn off **Allow new users to sign up**, so you're the only one who can send.
 5. Go to **Project Settings > API** and copy the **Project URL** and the **anon public** key.
 
-### 3. TMDB (show and movie search, posters, where to stream)
+### 2. TMDB (show and movie search, posters, where to stream)
 
 1. Sign up at themoviedb.org.
 2. Go to **Settings > API**, request a developer key for personal use, and copy the **API Read Access Token** (the long one). The shorter API key works too.
 
 Book search uses Open Library, which needs no key.
 
-### 4. GitHub (hosting and building the TV app)
+### 3. GitHub (hosting and building the TV app)
 
 1. Create a new **public** repo, for example `couchnotes`, and upload everything in this folder to it (or push it with git).
 2. Go to **Settings > Pages** and set **Source** to **GitHub Actions**.
@@ -52,11 +42,11 @@ Book search uses Open Library, which needs no key.
    - `SUPABASE_URL`: the Project URL
    - `SUPABASE_ANON_KEY`: the anon public key
    - `TMDB_API_KEY`: the TMDB token
-   - `TV_KEY`: your TV key from step 1
+   - `TV_KEY`: the TV key from step 1
 4. Still there, on the **Variables** tab, optionally add `SISTER_NAME` with her name. The TV says "Hey (name)" and the send page says "Send to (name)". Without it, both say "sis".
 5. Go to **Actions**, open **Deploy web app**, click **Run workflow**. Then do the same for **Build Fire TV app**. Each takes a few minutes.
 
-### 5. Check it works
+### 4. Check it works
 
 - On your phone, open `https://YOUR-GITHUB-NAME.github.io/couchnotes/send/`, sign in, and send a test pick. On iPhone, tap Share > **Add to Home Screen** so it opens like an app.
 - On your laptop, open `https://YOUR-GITHUB-NAME.github.io/couchnotes/tv/?k=YOUR-TV-KEY`. Your pick should be there. Use the arrow keys and Enter.
