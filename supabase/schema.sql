@@ -37,6 +37,13 @@ create table if not exists public.app_settings (
   tv_key text not null check (char_length(tv_key) >= 24)
 );
 
+-- Explicit table access for your signed-in account (the TV never touches tables directly).
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.recs to authenticated;
+grant select, delete on public.reactions to authenticated;
+revoke all on public.recs, public.reactions, public.app_settings from anon;
+revoke all on public.app_settings from authenticated;
+
 alter table public.recs         enable row level security;
 alter table public.reactions    enable row level security;
 alter table public.app_settings enable row level security;
