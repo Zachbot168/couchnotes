@@ -48,7 +48,7 @@ web = os.path.join(ROOT, 'web', 'send')
 icon(192, os.path.join(web, 'icon-192.png'))
 icon(512, os.path.join(web, 'icon-512.png'))
 res = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
-for name, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
+for name, px in [('mdpi', 512), ('hdpi', 512), ('xhdpi', 512), ('xxhdpi', 512), ('xxxhdpi', 512)]:
     os.makedirs(os.path.join(res, f'mipmap-{name}'), exist_ok=True)
     icon(px, os.path.join(res, f'mipmap-{name}', 'ic_launcher.png'))
 os.makedirs(os.path.join(res, 'drawable'), exist_ok=True)
