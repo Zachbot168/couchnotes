@@ -69,6 +69,9 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setTextZoom(100);            // ignore the TV's text-size setting so the layout fits
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
 
         web.addJavascriptInterface(new Bridge(), "FromZachTV");
         web.setWebChromeClient(new WebChromeClient());

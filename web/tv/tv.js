@@ -37,13 +37,25 @@
   };
 
   // ---------- layout ----------
+  // Scale the fixed 1280x720 design to whatever the TV reports, keeping a small
+  // margin so TVs that crop the edges (overscan) don't cut anything off.
+  const SAFE = Math.min(0.1, Math.max(0, parseFloat(params.get('safe') || '0.03')));
   function fit() {
-    const s = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
-    const x = (window.innerWidth - 1280 * s) / 2;
-    const y = (window.innerHeight - 720 * s) / 2;
+    const vv = window.visualViewport;
+    const w = (vv && vv.width) || document.documentElement.clientWidth || window.innerWidth || screen.width;
+    const h = (vv && vv.height) || document.documentElement.clientHeight || window.innerHeight || screen.height;
+    if (!w || !h) return;
+    const s = Math.min(w / 1280, h / 720) * (1 - SAFE * 2);
+    const x = (w - 1280 * s) / 2;
+    const y = (h - 720 * s) / 2;
     stage.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
   }
   window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', fit);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', fit);
+  window.addEventListener('load', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  [0, 100, 400, 1000, 2500].forEach((ms) => setTimeout(fit, ms));
   fit();
 
   // ---------- data ----------

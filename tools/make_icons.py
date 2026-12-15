@@ -24,15 +24,21 @@ def icon(size, path, bg=LILAC):
 
 def banner(path, w=320, h=180):
     s = 4
-    im = Image.new('RGB', (w * s, h * s), GROUND)
+    W, H = w * s, h * s
+    im = Image.new('RGB', (W, H), GROUND)
     d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(FONT, 64 * s)
     text = 'from zach'
+    # Size the wordmark so text plus dot fill about 74% of the width.
+    size = 100
+    f = ImageFont.truetype(FONT, size)
     tw = d.textlength(text, font=f)
-    dot = 15 * s
-    x = (w * s - tw - dot * 1.4) / 2
+    size = int(size * (0.74 * W) / (tw * 1.08))
+    f = ImageFont.truetype(FONT, size)
+    tw = d.textlength(text, font=f)
+    dot = int(size * 0.23)
+    x = (W - tw - dot * 1.35) / 2
     bbox = d.textbbox((0, 0), text, font=f)
-    y = (h * s - (bbox[3] - bbox[1])) / 2 - bbox[1]
+    y = (H - (bbox[3] - bbox[1])) / 2 - bbox[1]
     d.text((x, y), text, font=f, fill=INK)
     base = y + bbox[3]
     d.ellipse([x + tw + dot * 0.35, base - dot, x + tw + dot * 1.35, base], fill=CORAL)
@@ -47,6 +53,7 @@ for name, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('x
     icon(px, os.path.join(res, f'mipmap-{name}', 'ic_launcher.png'))
 os.makedirs(os.path.join(res, 'drawable'), exist_ok=True)
 banner(os.path.join(res, 'drawable', 'banner.png'))
-os.makedirs(os.path.join(res, 'drawable-xhdpi'), exist_ok=True)
-banner(os.path.join(res, 'drawable-xhdpi', 'banner.png'), 640, 360)
+for name, (bw, bh) in [('xhdpi', (640, 360)), ('xxhdpi', (960, 540)), ('xxxhdpi', (1280, 720))]:
+    os.makedirs(os.path.join(res, f'drawable-{name}'), exist_ok=True)
+    banner(os.path.join(res, f'drawable-{name}', 'banner.png'), bw, bh)
 print('icons ok')
